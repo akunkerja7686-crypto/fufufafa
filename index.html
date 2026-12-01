@@ -34,6 +34,10 @@
       flex-direction: column;
     }
 
+    #login-view {
+      width: 100%;
+    }
+
     /* Font Judul Halaman Awal sesuai spesifikasi */
     .judul-utama {
       font-family: 'Arial Nova Cond', 'Arial Narrow', Arial, sans-serif;
@@ -72,6 +76,7 @@
     /* Container Halaman Awal */
     .login-wrapper {
       flex: 1;
+      width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -124,6 +129,29 @@
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
     }
+
+    /* Input Password dengan Ikon Mata */
+    .password-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .password-wrapper input {
+      padding-right: 42px;
+    }
+    .toggle-pass-btn {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+    }
+    .toggle-pass-btn:hover { color: #0f172a; }
 
     .btn-submit {
       width: 100%;
@@ -236,6 +264,7 @@
       display: none;
       flex-direction: column;
       min-height: 100vh;
+      width: 100%;
     }
 
     .exam-header {
@@ -542,6 +571,7 @@
     #result-view {
       display: none;
       flex: 1;
+      width: 100%;
       align-items: center;
       justify-content: center;
       padding: 20px;
@@ -781,16 +811,24 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL PASSWORD ADMIN ==================== -->
+  <!-- ==================== MODAL PASSWORD ADMIN (DENGAN IKON MATA) ==================== -->
   <div class="modal-overlay" id="password-modal">
     <div class="modal-box" style="max-width:380px;">
       <div class="modal-title">
         <span>Akses Menu Import Soal</span>
-        <button class="btn-close-x" onclick="closeModal('password-modal')">&times;</button>
+        <button class="btn-close-x" onclick="closeModal('password-modal')">×</button>
       </div>
       <div class="form-group">
         <label>Masukkan Password Admin</label>
-        <input type="password" id="admin-pass-input" placeholder="Password..." onkeyup="if(event.key==='Enter') verifyAdminPass()" />
+        <div class="password-wrapper">
+          <input type="password" id="admin-pass-input" placeholder="Password..." onkeyup="if(event.key==='Enter') verifyAdminPass()" />
+          <button type="button" class="toggle-pass-btn" onclick="toggleAdminPassVisibility()" title="Tampilkan / Sembunyikan Password">
+            <svg id="eye-icon-svg" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
       </div>
       <div class="modal-footer-right">
         <button class="btn-submit" onclick="verifyAdminPass()">Buka Panel Admin</button>
@@ -803,7 +841,7 @@
     <div class="modal-box large">
       <div class="modal-title">
         <span>Panel Admin & Bank Soal SAS I (9 Mata Pelajaran)</span>
-        <button class="btn-close-x" onclick="closeModal('admin-modal')">&times;</button>
+        <button class="btn-close-x" onclick="closeModal('admin-modal')">×</button>
       </div>
 
       <div class="admin-tabs">
@@ -895,7 +933,7 @@
     <div class="modal-box large">
       <div class="modal-title">
         <span id="preview-title">Pratinjau Soal</span>
-        <button class="btn-close-x" onclick="closeModal('preview-modal')">&times;</button>
+        <button class="btn-close-x" onclick="closeModal('preview-modal')">×</button>
       </div>
       <div id="preview-content" style="max-height:70vh; overflow-y:auto;"></div>
     </div>
@@ -1173,7 +1211,6 @@
 
       html += `<div class="pokok-soal">${q.question}</div>`;
 
-      // 1. PILIHAN GANDA BIASA (Lingkaran A/B/C/D)
       if (q.type === "PG") {
         const letters = ["A", "B", "C", "D"];
         const currentAns = studentAnswers[idx] || "";
@@ -1189,7 +1226,6 @@
         });
       }
 
-      // 2. MCMA (Kotak Centang - mendukung 3 atau 4 opsi)
       else if (q.type === "MCMA") {
         const letters = ["A", "B", "C", "D"];
         const currentAns = Array.isArray(studentAnswers[idx]) ? studentAnswers[idx] : [];
@@ -1205,7 +1241,6 @@
         });
       }
 
-      // 3. SOAL KATEGORI (Tabel 3 Kolom: Pernyataan, Benar, Salah)
       else if (q.type === "KATEGORI") {
         const currentAns = Array.isArray(studentAnswers[idx]) ? studentAnswers[idx] : ["", "", ""];
         html += `
@@ -1383,19 +1418,48 @@
       }
     }
 
+    /* PERBAIKAN BUG KEMBALI KE HALAMAN AWAL */
     function backToHome() {
       document.getElementById("result-view").style.display = "none";
-      document.getElementById("login-view").style.display = "flex";
+      document.getElementById("exam-view").style.display = "none";
+      document.getElementById("login-view").style.display = "block";
       document.getElementById("input-nama").value = "";
       document.getElementById("input-nisn").value = "";
       document.getElementById("input-token").value = "";
+      window.scrollTo(0, 0);
     }
 
     /* ==================== PANEL ADMIN (PASSWORD: AHMADANS) ==================== */
     function openPasswordModal() {
-      document.getElementById("admin-pass-input").value = "";
+      const passInput = document.getElementById("admin-pass-input");
+      passInput.value = "";
+      passInput.type = "password";
+      updateEyeIcon(false);
       document.getElementById("password-modal").classList.add("active");
-      setTimeout(() => document.getElementById("admin-pass-input").focus(), 100);
+      setTimeout(() => passInput.focus(), 100);
+    }
+
+    function toggleAdminPassVisibility() {
+      const passInput = document.getElementById("admin-pass-input");
+      const isHidden = passInput.type === "password";
+      passInput.type = isHidden ? "text" : "password";
+      updateEyeIcon(isHidden);
+    }
+
+    function updateEyeIcon(isVisible) {
+      const svg = document.getElementById("eye-icon-svg");
+      if (!svg) return;
+      if (isVisible) {
+        svg.innerHTML = `
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+          <line x1="1" y1="1" x2="23" y2="23"></line>
+        `;
+      } else {
+        svg.innerHTML = `
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        `;
+      }
     }
 
     function closeModal(id) {
@@ -1481,9 +1545,7 @@
 
         let report = `Berhasil mengimpor ${parsedQuestions.length} soal untuk ${mapel}!`;
         if (missingKeys.length > 0) {
-          report += `
-
-PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")}`;
+          report += `\n\nPERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")}`;
         }
         alert(report);
         renderAdminMapelTable();
@@ -1494,12 +1556,10 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
     }
 
     function parseHtmlToQuestions(htmlString) {
-      // 1. Pisahkan bagian KUNCI JAWABAN di akhir dokumen jika ada
       const splitFooter = htmlString.split(/KUNCI\s*JAWABAN/i);
       const mainHtml = splitFooter[0];
       const footerHtml = splitFooter.slice(1).join(" ");
 
-      // Ekstrak kunci jawaban dari bagian bawah dokumen (format: "1. B", "41. A, C", "46. B, B, S")
       const footerKeyMap = {};
       if (footerHtml) {
         const footerDiv = document.createElement("div");
@@ -1517,7 +1577,6 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
       const container = document.createElement("div");
       container.innerHTML = mainHtml;
 
-      // Pisahkan berdasarkan penanda [SOAL]
       const blocks = container.innerHTML.split(/\[SOAL\]/i).slice(1);
       const questions = [];
 
@@ -1537,14 +1596,12 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
         let statements = [];
         let answer = "";
 
-        // Cek nomor soal setelah [SOAL], misal "[SOAL] 1."
         if (textLines.length > 0) {
           const firstClean = textLines[0].replace(/<[^>]+>/g, "").trim();
           const numMatch = firstClean.match(/^(\d+)[\.\)]?/);
           if (numMatch) soalNumber = parseInt(numMatch[1], 10);
         }
 
-        // Deteksi tabel untuk soal KATEGORI
         if (tables.length > 0) {
           type = "KATEGORI";
           const rows = tables[0].querySelectorAll("tr");
@@ -1587,7 +1644,6 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
           }
         });
 
-        // Jika soal KATEGORI ditulis sebagai paragraf bernomor 1) ... 2) ... 3) ... (tanpa tabel)
         if (type === "KATEGORI" && statements.length === 0 && questionText) {
           const cleanQ = questionText.replace(/<[^>]+>/g, " ");
           const partMatch = cleanQ.match(/^(.*?)\s*1\)\s*(.*?)\s*2\)\s*(.*?)\s*3\)\s*(.*)$/);
@@ -1597,7 +1653,6 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
           }
         }
 
-        // Ambil kunci dari daftar kunci halaman paling bawah jika di blok soal tidak tertulis KUNCI:
         if ((!answer || answer.length === 0) && footerKeyMap[soalNumber]) {
           const rawKey = footerKeyMap[soalNumber];
           if (type === "PG") {
