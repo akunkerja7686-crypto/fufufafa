@@ -377,7 +377,7 @@
       color: #fff;
     }
 
-    /* Opsi MCMA (3 Kotak Centang) */
+    /* Opsi MCMA (Kotak Centang) */
     .mcma-option {
       display: flex;
       align-items: flex-start;
@@ -654,7 +654,6 @@
 
     <div class="login-wrapper">
       <div class="logo-container">
-        <!-- Logo Default SVG (otomatis berubah jika admin mengunggah logo sekolah) -->
         <img id="school-logo-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><path d='M60 6 L108 24 L108 62 C108 92 60 114 60 114 C60 114 12 92 12 62 L12 24 Z' fill='%231e40af' stroke='%23facc15' stroke-width='4'/><circle cx='60' cy='50' r='20' fill='%23ffffff'/><path d='M48 48 L60 40 L72 48 L72 60 L48 60 Z' fill='%23dc2626'/><text x='60' y='88' font-family='Arial' font-size='11' font-weight='bold' fill='%23ffffff' text-anchor='middle'>SDN SARINGEMBAT 2</text></svg>" alt="Logo Sekolah" />
       </div>
 
@@ -714,7 +713,6 @@
     </div>
 
     <div class="exam-body">
-      <!-- Area Soal (Kiri) -->
       <div class="question-panel">
         <div>
           <div class="q-header-badge" id="q-number-badge">Soal Nomor 1</div>
@@ -730,7 +728,6 @@
         </div>
       </div>
 
-      <!-- Menu Nomor Soal 1-50 (Kanan Atas) -->
       <div class="nav-grid-panel">
         <div class="nav-grid-title">Nomor Soal</div>
         <div class="number-grid" id="number-grid"></div>
@@ -920,7 +917,7 @@
 
     const MAPEL_LIST = Object.keys(MAPEL_TOKENS);
 
-    /* ==================== INDEXEDDB STORAGE (KAPASITAS BESAR) ==================== */
+    /* ==================== INDEXEDDB STORAGE ==================== */
     const DB_NAME = "SAS_SARINGEMBAT2_DB";
     const DB_VERSION = 1;
     let dbInstance = null;
@@ -976,13 +973,11 @@
     /* ==================== SINKRONISASI OTOMATIS BANK-SOAL.JSON ==================== */
     async function loadInitialBundle() {
       await initDB();
-      // Cek logo & URL dari IndexedDB
       const savedLogo = await dbGet("settings", "schoolLogo");
       if (savedLogo && savedLogo.value) {
         document.getElementById("school-logo-img").src = savedLogo.value;
       }
 
-      // Coba muat ./bank-soal.json dari GitHub Pages jika tersedia
       try {
         const res = await fetch("./bank-soal.json?v=" + Date.now());
         if (res.ok) {
@@ -1000,9 +995,7 @@
             await dbPut("settings", { key: "gsheetUrl", value: bundle.gsheetUrl });
           }
         }
-      } catch (err) {
-        // Tidak masalah jika belum ada bank-soal.json di direktori
-      }
+      } catch (err) {}
     }
 
     window.addEventListener("DOMContentLoaded", loadInitialBundle);
@@ -1011,8 +1004,8 @@
     let currentStudent = null;
     let activeQuestions = [];
     let currentIndex = 0;
-    let studentAnswers = {}; // { 0: 'A', 1: ['A','C'], 2: ['B','S','B'] }
-    let doubtStatus = {};    // { 0: true }
+    let studentAnswers = {};
+    let doubtStatus = {};
     let timeLeftSeconds = 120 * 60;
     let timerInterval = null;
 
@@ -1027,20 +1020,17 @@
         return;
       }
 
-      // Validasi Token per Mapel
       if (MAPEL_TOKENS[mapel] !== token) {
         alert("Maaf, token yang Anda masukkan salah. Silakan ulangi Kembali.");
         return;
       }
 
-      // Cek apakah NISN + Mapel sudah pernah menyelesaikan ujian di perangkat ini
       const completedKey = `DONE_${nisn}_${mapel}`;
       if (localStorage.getItem(completedKey)) {
         alert("Anda sudah menyelesaikan ujian mata pelajaran ini.");
         return;
       }
 
-      // Cek ketersediaan bank soal untuk mapel tersebut
       const bankData = await dbGet("bankSoal", mapel);
       if (!bankData || !bankData.questions || bankData.questions.length === 0) {
         alert(`Soal untuk mata pelajaran ${mapel} belum diunggah oleh panitia.`);
@@ -1050,7 +1040,6 @@
       currentStudent = { nama, nisn, mapel };
       activeQuestions = bankData.questions;
 
-      // Cek apakah ada sesi ujian yang terputus / ter-refresh
       const sessionKey = `SESSION_${nisn}_${mapel}`;
       const savedSession = localStorage.getItem(sessionKey);
       if (savedSession) {
@@ -1064,7 +1053,6 @@
         return;
       }
 
-      // Tampilkan Pop-up Konfirmasi & Petunjuk
       document.getElementById("conf-nama").textContent = nama;
       document.getElementById("conf-nisn").textContent = nisn;
       document.getElementById("conf-mapel").textContent = mapel;
@@ -1164,7 +1152,6 @@
 
     function formatStimulusSource(htmlText) {
       if (!htmlText) return "";
-      // Ubah URL menjadi link biru otomatis
       return htmlText.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" style="color:#0000FF;">$1</a>');
     }
 
@@ -1186,7 +1173,7 @@
 
       html += `<div class="pokok-soal">${q.question}</div>`;
 
-      // 1. PILIHAN GANDA BIASA (4 Opsi Lingkaran A/B/C/D)
+      // 1. PILIHAN GANDA BIASA (Lingkaran A/B/C/D)
       if (q.type === "PG") {
         const letters = ["A", "B", "C", "D"];
         const currentAns = studentAnswers[idx] || "";
@@ -1202,9 +1189,9 @@
         });
       }
 
-      // 2. MCMA (3 Opsi Kotak Centang)
+      // 2. MCMA (Kotak Centang - mendukung 3 atau 4 opsi)
       else if (q.type === "MCMA") {
-        const letters = ["A", "B", "C"];
+        const letters = ["A", "B", "C", "D"];
         const currentAns = Array.isArray(studentAnswers[idx]) ? studentAnswers[idx] : [];
         q.options.forEach((optText, i) => {
           const letter = letters[i] || String.fromCharCode(65 + i);
@@ -1247,7 +1234,6 @@
 
       area.innerHTML = html;
 
-      // Atur tombol Lewati & Selesai (muncul di soal terakhir)
       const btnLewati = document.getElementById("btn-lewati");
       const btnSelesai = document.getElementById("btn-selesai");
       if (idx === total - 1) {
@@ -1329,7 +1315,6 @@
             totalBenar++;
           }
         } else if (q.type === "KATEGORI") {
-          // Wajib benar semua dari 3 pernyataan
           const keyArr = q.answer.map(x => x.toUpperCase());
           if (
             Array.isArray(ans) &&
@@ -1341,11 +1326,9 @@
         }
       });
 
-      // Rumus Nilai: (Jumlah Benar * 100) / Total Soal (default 50)
       const pembagi = totalSoal > 0 ? totalSoal : 50;
       const nilaiAkhir = ((totalBenar * 100) / pembagi).toFixed(2);
 
-      // Tandai selesai & hapus sesi aktif
       localStorage.setItem(`DONE_${currentStudent.nisn}_${currentStudent.mapel}`, "true");
       localStorage.removeItem(`SESSION_${currentStudent.nisn}_${currentStudent.mapel}`);
 
@@ -1359,19 +1342,16 @@
         nilai: nilaiAkhir
       };
 
-      // Simpan ke riwayat lokal (hanya bisa diakses di menu admin komputer utama)
       const localHistory = JSON.parse(localStorage.getItem("LOCAL_SCORES_HISTORY") || "[]");
       localHistory.push(record);
       localStorage.setItem("LOCAL_SCORES_HISTORY", JSON.stringify(localHistory));
 
-      // Tampilkan Layar Akhir Siswa (Tanpa tombol download rekap)
       document.getElementById("exam-view").style.display = "none";
       document.getElementById("result-view").style.display = "flex";
       document.getElementById("final-score-text").textContent = nilaiAkhir;
       document.getElementById("result-student-summary").textContent =
         `${record.nama} (${record.nisn}) — ${record.mapel}`;
 
-      // Kirim otomatis ke Google Sheets
       await sendScoreToGoogleSheets(record);
     }
 
@@ -1473,7 +1453,7 @@
       }
     }
 
-    /* ==================== PARSER FILE WORD (.DOCX) ==================== */
+    /* ==================== PARSER FILE WORD (.DOCX) CERDAS ==================== */
     async function handleWordUpload(event, mapel) {
       const file = event.target.files[0];
       if (!file) return;
@@ -1514,20 +1494,41 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
     }
 
     function parseHtmlToQuestions(htmlString) {
+      // 1. Pisahkan bagian KUNCI JAWABAN di akhir dokumen jika ada
+      const splitFooter = htmlString.split(/KUNCI\s*JAWABAN/i);
+      const mainHtml = splitFooter[0];
+      const footerHtml = splitFooter.slice(1).join(" ");
+
+      // Ekstrak kunci jawaban dari bagian bawah dokumen (format: "1. B", "41. A, C", "46. B, B, S")
+      const footerKeyMap = {};
+      if (footerHtml) {
+        const footerDiv = document.createElement("div");
+        footerDiv.innerHTML = footerHtml;
+        const footerLines = Array.from(footerDiv.querySelectorAll("p, li")).map(el => el.textContent.trim());
+        footerLines.forEach(line => {
+          const match = line.match(/^(\d+)[\.\)\:\-]\s*([A-Da-dBsS,\s]+)$/);
+          if (match) {
+            const num = parseInt(match[1], 10);
+            footerKeyMap[num] = match[2].trim().toUpperCase();
+          }
+        });
+      }
+
       const container = document.createElement("div");
-      container.innerHTML = htmlString;
+      container.innerHTML = mainHtml;
 
       // Pisahkan berdasarkan penanda [SOAL]
       const blocks = container.innerHTML.split(/\[SOAL\]/i).slice(1);
       const questions = [];
 
-      blocks.forEach(blockHtml => {
+      blocks.forEach((blockHtml, bIdx) => {
         const temp = document.createElement("div");
         temp.innerHTML = blockHtml;
 
         const textLines = Array.from(temp.querySelectorAll("p, li")).map(el => el.innerHTML.trim());
         const tables = temp.querySelectorAll("table");
 
+        let soalNumber = bIdx + 1;
         let type = "PG";
         let stimulus = "";
         let sumber = "";
@@ -1536,12 +1537,19 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
         let statements = [];
         let answer = "";
 
+        // Cek nomor soal setelah [SOAL], misal "[SOAL] 1."
+        if (textLines.length > 0) {
+          const firstClean = textLines[0].replace(/<[^>]+>/g, "").trim();
+          const numMatch = firstClean.match(/^(\d+)[\.\)]?/);
+          if (numMatch) soalNumber = parseInt(numMatch[1], 10);
+        }
+
         // Deteksi tabel untuk soal KATEGORI
         if (tables.length > 0) {
           type = "KATEGORI";
           const rows = tables[0].querySelectorAll("tr");
           rows.forEach((tr, rIdx) => {
-            if (rIdx === 0) return; // Lewati header tabel
+            if (rIdx === 0) return;
             const cols = tr.querySelectorAll("td, th");
             if (cols.length >= 1) {
               statements.push(cols[0].innerHTML.trim());
@@ -1572,13 +1580,32 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
               answer = rawKey.split(",").map(s => s.trim()).filter(Boolean);
             }
           } else {
-            // Baris lanjutan (misalnya gambar di bawah pertanyaan/stimulus)
             if (line.includes("<img")) {
               if (!questionText) stimulus += line;
               else questionText += line;
             }
           }
         });
+
+        // Jika soal KATEGORI ditulis sebagai paragraf bernomor 1) ... 2) ... 3) ... (tanpa tabel)
+        if (type === "KATEGORI" && statements.length === 0 && questionText) {
+          const cleanQ = questionText.replace(/<[^>]+>/g, " ");
+          const partMatch = cleanQ.match(/^(.*?)\s*1\)\s*(.*?)\s*2\)\s*(.*?)\s*3\)\s*(.*)$/);
+          if (partMatch) {
+            questionText = partMatch[1].trim();
+            statements = [partMatch[2].trim(), partMatch[3].trim(), partMatch[4].trim()];
+          }
+        }
+
+        // Ambil kunci dari daftar kunci halaman paling bawah jika di blok soal tidak tertulis KUNCI:
+        if ((!answer || answer.length === 0) && footerKeyMap[soalNumber]) {
+          const rawKey = footerKeyMap[soalNumber];
+          if (type === "PG") {
+            answer = rawKey.charAt(0);
+          } else if (type === "MCMA" || type === "KATEGORI") {
+            answer = rawKey.split(",").map(s => s.trim()).filter(Boolean);
+          }
+        }
 
         if (questionText || options.length > 0 || statements.length > 0) {
           questions.push({ type, stimulus, sumber, question: questionText, options, statements, answer });
@@ -1620,10 +1647,9 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
         sections: [{
           children: [
             new Paragraph({ children: [new TextRun({ text: "PANDUAN FORMAT INPUT SOAL SAS I - SDN SARINGEMBAT 2", bold: true, size: 28 })] }),
-            new Paragraph({ text: "Gunakan penanda [SOAL] di setiap awal nomor soal. Berikut contoh 3 tipe soal (PG, MCMA, dan Kategori):" }),
+            new Paragraph({ text: "Gunakan penanda [SOAL] di setiap awal nomor soal. Kunci jawaban boleh ditaruh di bawah setiap soal (KUNCI: B) maupun dikumpulkan di halaman paling bawah (KUNCI JAWABAN)." }),
             new Paragraph({ text: "" }),
 
-            // Contoh 1: Pilihan Ganda
             new Paragraph({ text: "[SOAL]" }),
             new Paragraph({ text: "TIPE: PG" }),
             new Paragraph({ text: "STIMULUS: Bacalah teks berikut dengan saksama! Ekosistem sawah terdiri dari komponen biotik dan abiotik." }),
@@ -1636,7 +1662,6 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
             new Paragraph({ text: "KUNCI: B" }),
             new Paragraph({ text: "" }),
 
-            // Contoh 2: MCMA
             new Paragraph({ text: "[SOAL]" }),
             new Paragraph({ text: "TIPE: MCMA" }),
             new Paragraph({ text: "PERTANYAAN: Pilihlah 2 contoh energi terbarukan di bawah ini!" }),
@@ -1646,7 +1671,6 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
             new Paragraph({ text: "KUNCI: A, C" }),
             new Paragraph({ text: "" }),
 
-            // Contoh 3: Kategori
             new Paragraph({ text: "[SOAL]" }),
             new Paragraph({ text: "TIPE: KATEGORI" }),
             new Paragraph({ text: "PERTANYAAN: Tentukan Benar (B) atau Salah (S) pernyataan berikut!" }),
@@ -1773,12 +1797,9 @@ PERINGATAN: Nomor berikut belum memiliki kunci jawaban: ${missingKeys.join(", ")
         try {
           const res = await fetch(setting.value);
           if (res.ok) remoteScores = await res.json();
-        } catch (e) {
-          // Gunakan cadangan lokal jika offline
-        }
+        } catch (e) {}
       }
 
-      // Gabungkan data server Google Sheets (prioritas) atau lokal
       cachedAdminScores = remoteScores.length > 0 ? remoteScores : localScores;
 
       if (cachedAdminScores.length === 0) {
